@@ -1,0 +1,22 @@
+{
+  "name": "cargo-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node src/index.js",
+    "start": "node src/index.js",
+    "build": "echo 'Backend build not set up yet'",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "seed:payment-request-sample": "node scripts/seed_payment_request_sample.js",
+    "seed:customer-field-definitions": "node scripts/seed_customer_field_definitions.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
+  }
+}

@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id               String           @id @default(uuid())
+  code             String           @unique
+  name             String
+  status           OrganizationStatus
+  settingsJson     Json?
+  users            User[]
+  clients          Client[]
+  inspectors       Inspector[]
+  inspectorRates   InspectorRate[]
+  approvalPolicies ApprovalPolicy[]
+  systemSettings   SystemSetting[]
+  importBatches    ImportBatch[]
+  importBatchRows  ImportBatchRow[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model User {
+  id               String           @id @default(uuid())
+  organizationId   String
+  email            String
+  fullName         String
+  phone            String?
+  role             UserRole
+  status           UserStatus
+  title            String?
+  passwordHash     String?
+  lastLoginAt      DateTime?
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importBatches    ImportBatch[]    @relation("ImportBatchImportedBy")
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([organizationId, email])
+  @@index([organizationId, role])
+  @@index([organizationId, status])
+}
+
+model Client {
+  id               String          @id @default(uuid())
+  organizationId   String
+  code             String?
+  name             String
+  billingName      String?
+  billingAddress   String?
+  country          String?
+  contactName      String?
+  contactEmail     String?
+  contactPhone     String?
+  status           ClientStatus
+  notes            String?
+  organization     Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  approvalPolicies ApprovalPolicy[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([organizationId, code])
+  @@index([organizationId, name])
+  @@index([organizationId, status])
+}
+
+model Inspector {
+  id                    String                 @id @default(uuid())
+  organizationId        String
+  code                  String?
+  fullName              String
+  inspectorType         InspectorType
+  country               String?
+  city                  String?
+  email                 String?
+  phone                 String?
+  address               String?
+  idNumber              String?
+  paypalEmail           String?
+  bankAccountName       String?
+  bankAccountNumber     String?
+  bankName              String?
+  paymentMethodDefault  PaymentMethod?
+  currencyDefault       String?
+  status                InspectorStatus
+  availabilityStatus    AvailabilityStatus?
+  strengthsText         String?
+  notes                 String?
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rates                 InspectorRate[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  @@unique([organizationId, code])
+  @@index([organizationId, fullName])
+  @@index([organizationId, country, city])
+  @@index([organizationId, status])
+  @@index([organizationId, availabilityStatus])
+}
+
+model InspectorRate {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  inspectorId        String
+  country            String?
+  city               String?
+  rateType           RateType
+  currency           String
+  unitRate           Decimal      @db.Decimal(18, 2)
+  transportAllowance Decimal?     @db.Decimal(18, 2)
+  mealAllowance      Decimal?     @db.Decimal(18, 2)
+  otRuleText         String?
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+  status             PolicyStatus
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inspector          Inspector    @relation(fields: [inspectorId], references: [id], onDelete: Cascade)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([organizationId, inspectorId])
+  @@index([organizationId, country, city])
+  @@index([organizationId, effectiveFrom, effectiveTo])
+}
+
+model ApprovalPolicy {
+  id                        String        @id @default(uuid())
+  organizationId            String
+  policyName                String
+  appliesTo                 PolicyAppliesTo
+  minAmount                 Decimal?      @db.Decimal(18, 2)
+  maxAmount                 Decimal?      @db.Decimal(18, 2)
+  country                   String?
+  clientId                  String?
+  requiresCoordinatorReview Boolean       @default(true)
+  requiresFinanceReview     Boolean       @default(true)
+  requiresManagerReview     Boolean       @default(false)
+  status                    PolicyStatus
+  organization              Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client                    Client?       @relation(fields: [clientId], references: [id])
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  @@index([organizationId, appliesTo, status])
+  @@index([organizationId, clientId])
+}
+
+model SystemSetting {
+  id               String        @id @default(uuid())
+  organizationId   String
+  settingKey       String
+  settingValueJson Json
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([organizationId, settingKey])
+}
+
+model ImportBatch {
+  id               String                  @id @default(uuid())
+  organizationId   String
+  sourceType       ImportSourceType
+  fileName         String?
+  fileUrl          String?
+  totalRows        Int?
+  successRows      Int?
+  errorRows        Int?
+  importedByUserId String?
+  importStatus     ImportBatchStatus
+  startedAt        DateTime?
+  completedAt      DateTime?
+  summaryJson      Json?
+  organization     Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importedByUser   User?                   @relation("ImportBatchImportedBy", fields: [importedByUserId], references: [id])
+  rows             ImportBatchRow[]
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  @@index([organizationId, sourceType])
+  @@index([organizationId, importStatus])
+  @@index([organizationId, createdAt])
+}
+
+model ImportBatchRow {
+  id                    String                    @id @default(uuid())
+  organizationId        String
+  importBatchId         String
+  rowNumber             Int
+  sourceRecordKey       String?
+  rawPayloadJson        Json
+  normalizedPayloadJson Json?
+  validationStatus      ImportRowValidationStatus
+  errorMessage          String?
+  organization          Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importBatch           ImportBatch               @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@unique([importBatchId, rowNumber])
+  @@index([organizationId, importBatchId])
+  @@index([organizationId, validationStatus])
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  COORDINATOR
+  FINANCE
+  INSPECTOR_PORTAL_USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InspectorStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PolicyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InspectorType {
+  INSPECTOR
+  AGENT
+  FREELANCER
+  PARTNER
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BUSY
+  UNAVAILABLE
+}
+
+enum RateType {
+  PER_BOOKING
+  PER_DAY
+  PER_MAN_DAY
+  PER_CONTAINER
+  CUSTOM
+}
+
+enum PaymentMethod {
+  PAYPAL
+  BANK_TRANSFER
+  CASH
+  OTHER
+}
+
+enum PolicyAppliesTo {
+  PAYMENT_REQUEST
+  COST_RECORD
+  BOOKING_JOB
+}
+
+enum ImportSourceType {
+  SOURCE_1
+  SOURCE_2
+  SOURCE_3
+  MANUAL
+  MANUAL_BULK
+}
+
+enum ImportBatchStatus {
+  UPLOADED
+  VALIDATING
+  READY_TO_COMMIT
+  IMPORTED
+  FAILED
+  ABORTED
+}
+
+enum ImportRowValidationStatus {
+  PENDING
+  VALID
+  INVALID
+  MATCHED
+  DUPLICATE
+}

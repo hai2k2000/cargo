@@ -1,0 +1,10 @@
+{
+  "name": "cargo-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'Frontend build not set up yet'"
+  }
+}

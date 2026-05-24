@@ -1,0 +1,1767 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                      String                 @id @default(uuid())
+  code                    String                 @unique
+  name                    String
+  status                  OrganizationStatus
+  settingsJson            Json?
+  users                   User[]
+  permissionGrants        UserPermissionGrant[]
+  clients                 Client[]
+  clientAccounts          ClientAccount[]
+  clientPolicies          ClientPolicy[]
+  customerFieldDefinitions CustomerFieldDefinition[]
+  clientUserAssignments   ClientUserAssignment[]
+  staffProfiles           StaffProfile[]
+  inspectors              Inspector[]
+  inspectorRates          InspectorRate[]
+  approvalPolicies        ApprovalPolicy[]
+  systemSettings          SystemSetting[]
+  importBatches           ImportBatch[]
+  importBatchRows         ImportBatchRow[]
+  bookingJobs             BookingJob[]
+  clientPartners          ClientPartner[]
+  clientLocations         ClientLocation[]
+  bookingJobContainers    BookingJobContainer[]
+  bookingJobSourceLinks   BookingJobSourceLink[]
+  bookingJobMatches       BookingJobMatch[]
+  assignments             InspectionAssignment[]
+  caseParticipants        CaseParticipant[]
+  caseWorkItems           CaseWorkItem[]
+  assignmentContainers    AssignmentContainer[]
+  assignmentWorkLogs      AssignmentWorkLog[]
+  costRecords             CostRecord[]
+  bookingCostSummaries    BookingCostSummary[]
+  paymentRequests         PaymentRequest[]
+  paymentItems            PaymentItem[]
+  paymentRequestLines     PaymentRequestLine[]
+  paymentInvoices         PaymentInvoice[]
+  paymentAttachments      PaymentAttachment[]
+  paymentApprovalSteps    PaymentApprovalStep[]
+  paymentDisbursements    PaymentDisbursement[]
+  alerts                  Alert[]
+  activityLogs            ActivityLog[]
+  boardColumnDefinitions  BoardColumnDefinition[]
+  boardRecordCustomValues BoardRecordCustomValue[]
+  boardViews              BoardView[]
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+}
+
+model User {
+  id                        String                 @id @default(uuid())
+  organizationId            String
+  email                     String
+  fullName                  String
+  normalizedFullName        String?
+  phone                     String?
+  role                      UserRole
+  permissionRole            PermissionRole?
+  status                    UserStatus
+  title                     String?
+  passwordHash              String?
+  lastLoginAt               DateTime?
+  organization              Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissionGrants          UserPermissionGrant[]
+  importBatches             ImportBatch[]          @relation("ImportBatchImportedBy")
+  coordinatedBookings       BookingJob[]           @relation("BookingCoordinator")
+  raPtOwnedBookings         BookingJob[]           @relation("BookingRaPtOwner")
+  currentOwnedBookings      BookingJob[]           @relation("BookingCurrentOwner")
+  managedClients            Client[]               @relation("ClientAccountManager")
+  managedClientAccounts     ClientAccount[]        @relation("ClientAccountManager")
+  clientAssignments         ClientUserAssignment[]
+  staffProfile              StaffProfile?
+  caseParticipants          CaseParticipant[]
+  reviewedMatches           BookingJobMatch[]
+  assignedAssignments       InspectionAssignment[] @relation("AssignmentAssignedBy")
+  assignmentWorkLogs        AssignmentWorkLog[]    @relation("AssignmentWorkLogCreatedBy")
+  createdCostRecords        CostRecord[]           @relation("CostRecordCreatedBy")
+  submittedPaymentRequests  PaymentRequest[]       @relation("PaymentSubmittedBy")
+  payeePaymentRequests      PaymentRequest[]       @relation("PaymentRequestPayeeUser")
+  uploadedAttachments       PaymentAttachment[]    @relation("AttachmentUploadedBy")
+  paymentItemsAsPayee       PaymentItem[]          @relation("PaymentItemPayeeUser")
+  approvalSteps             PaymentApprovalStep[]
+  paidDisbursements         PaymentDisbursement[]  @relation("DisbursementPaidBy")
+  resolvedAlerts            Alert[]                @relation("AlertResolvedBy")
+  ownedAlerts               Alert[]                @relation("AlertOwner")
+  activityLogs              ActivityLog[]          @relation("ActivityActor")
+  createdBoardColumns       BoardColumnDefinition[] @relation("BoardColumnCreatedBy")
+  boardRecordCustomValues   BoardRecordCustomValue[] @relation("BoardRecordCustomValueCreatedBy")
+  boardViews                BoardView[]            @relation("BoardViewOwner")
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
+
+  @@unique([organizationId, email])
+  @@index([organizationId, normalizedFullName])
+  @@index([organizationId, role])
+  @@index([organizationId, status])
+}
+
+model Client {
+  id                   String                 @id @default(uuid())
+  organizationId       String
+  code                 String?
+  name                 String
+  normalizedName       String?
+  billingName          String?
+  billingAddress       String?
+  country              String?
+  contactName          String?
+  contactEmail         String?
+  contactPhone         String?
+  status               ClientStatus
+  accountManagerUserId String?
+  notes                String?
+  organization         Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  accountManagerUser   User?                  @relation("ClientAccountManager", fields: [accountManagerUserId], references: [id])
+  approvalPolicies     ApprovalPolicy[]
+  bookingJobs          BookingJob[]
+  accounts             ClientAccount[]
+  policies                ClientPolicy[]
+  customerFieldDefinitions CustomerFieldDefinition[]
+  userAssignments         ClientUserAssignment[]
+  partners             ClientPartner[]
+  locations            ClientLocation[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  @@unique([organizationId, code])
+  @@index([organizationId, normalizedName])
+  @@index([organizationId, name])
+  @@index([organizationId, accountManagerUserId])
+  @@index([organizationId, status])
+}
+
+model Inspector {
+  id                   String                 @id @default(uuid())
+  organizationId       String
+  code                 String?
+  fullName             String
+  normalizedFullName   String?
+  inspectorType        InspectorType
+  country              String?
+  city                 String?
+  email                String?
+  phone                String?
+  address              String?
+  idNumber             String?
+  paypalEmail          String?
+  bankAccountName      String?
+  bankAccountNumber    String?
+  bankName             String?
+  paymentMethodDefault PaymentMethod?
+  currencyDefault      String?
+  status               InspectorStatus
+  availabilityStatus   AvailabilityStatus?
+  strengthsText        String?
+  notes                String?
+  organization         Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rates                InspectorRate[]
+  leadBookings         BookingJob[]           @relation("BookingLeadInspector")
+  caseParticipants     CaseParticipant[]
+  assignments          InspectionAssignment[]
+  paymentItemsAsPayee  PaymentItem[]          @relation("PaymentItemPayeeInspector")
+  paymentRequests      PaymentRequest[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  @@unique([organizationId, code])
+  @@index([organizationId, normalizedFullName])
+  @@index([organizationId, fullName])
+  @@index([organizationId, country, city])
+  @@index([organizationId, status])
+  @@index([organizationId, availabilityStatus])
+}
+
+model InspectorRate {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  inspectorId        String
+  country            String?
+  city               String?
+  rateType           RateType
+  currency           String
+  unitRate           Decimal      @db.Decimal(18, 2)
+  transportAllowance Decimal?     @db.Decimal(18, 2)
+  mealAllowance      Decimal?     @db.Decimal(18, 2)
+  otRuleText         String?
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+  status             PolicyStatus
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inspector          Inspector    @relation(fields: [inspectorId], references: [id], onDelete: Cascade)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([organizationId, inspectorId])
+  @@index([organizationId, country, city])
+  @@index([organizationId, effectiveFrom, effectiveTo])
+}
+
+model ApprovalPolicy {
+  id                        String          @id @default(uuid())
+  organizationId            String
+  policyName                String
+  appliesTo                 PolicyAppliesTo
+  minAmount                 Decimal?        @db.Decimal(18, 2)
+  maxAmount                 Decimal?        @db.Decimal(18, 2)
+  country                   String?
+  clientId                  String?
+  requiresCoordinatorReview Boolean         @default(true)
+  requiresFinanceReview     Boolean         @default(true)
+  requiresManagerReview     Boolean         @default(false)
+  status                    PolicyStatus
+  organization              Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client                    Client?         @relation(fields: [clientId], references: [id])
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
+
+  @@index([organizationId, appliesTo, status])
+  @@index([organizationId, clientId])
+}
+
+model SystemSetting {
+  id               String       @id @default(uuid())
+  organizationId   String
+  settingKey       String
+  settingValueJson Json
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([organizationId, settingKey])
+}
+
+model ImportBatch {
+  id               String                 @id @default(uuid())
+  organizationId   String
+  sourceType       ImportSourceType
+  fileName         String?
+  fileUrl          String?
+  totalRows        Int?
+  successRows      Int?
+  errorRows        Int?
+  importedByUserId String?
+  importStatus     ImportBatchStatus
+  startedAt        DateTime?
+  completedAt      DateTime?
+  summaryJson      Json?
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importedByUser   User?                  @relation("ImportBatchImportedBy", fields: [importedByUserId], references: [id])
+  rows             ImportBatchRow[]
+  bookingJobs      BookingJob[]
+  sourceLinks      BookingJobSourceLink[]
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([organizationId, sourceType])
+  @@index([organizationId, importStatus])
+  @@index([organizationId, createdAt])
+}
+
+model ImportBatchRow {
+  id                    String                    @id @default(uuid())
+  organizationId        String
+  importBatchId         String
+  rowNumber             Int
+  sourceRecordKey       String?
+  rawPayloadJson        Json
+  normalizedPayloadJson Json?
+  validationStatus      ImportRowValidationStatus
+  errorMessage          String?
+  linkedBookingJobId    String?
+  organization          Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  importBatch           ImportBatch               @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  linkedBookingJob      BookingJob?               @relation(fields: [linkedBookingJobId], references: [id])
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@unique([importBatchId, rowNumber])
+  @@index([organizationId, importBatchId])
+  @@index([organizationId, validationStatus])
+  @@index([organizationId, linkedBookingJobId])
+}
+
+model BookingJob {
+  id                       String                     @id @default(uuid())
+  organizationId           String
+  clientId                 String
+  partnerId                String?
+  locationId               String?
+  coordinatorUserId        String?
+  leadInspectorId          String?
+  raPtOwnerUserId          String?
+  currentOwnerUserId       String?
+  referenceNo              String?
+  bookingNumber            String
+  sourceReference          String?
+  supplierName             String?
+  poNumber                 String?
+  shipmentType             String?
+  findingStatus            String?
+  poStatus                 String?
+  containerStatus          String?
+  sourceChannel            ExternalSubmissionChannel?
+  externalRequestRef       String?
+  bookingDate              DateTime?
+  cargoReadyDate           DateTime?
+  country                  String?
+  city                     String?
+  containerLoadingDate     DateTime?
+  etdAt                    DateTime?
+  inspectionDateLast       DateTime?
+  canInspectWithoutLots    Boolean                    @default(false)
+  requestCertificates      Boolean                    @default(false)
+  certificateRequested     Boolean                    @default(false)
+  certificateReceived      Boolean                    @default(false)
+  certificateVerified      Boolean                    @default(false)
+  documentCategory         String?
+  lotsText                 String?
+  documentsText            String?
+  tlcText                  String?
+  pspiText                 String?
+  formattedDataText        String?
+  totalItems               Int?
+  totalContainers          Int?
+  bookingStatus            BookingStatus
+  caseStage                CaseStage                  @default(INTAKE)
+  caseSubstatus            CaseSubstatus              @default(NEW_REQUEST)
+  matchingStatus           MatchingStatus
+  assignmentStatus         BookingAssignmentStatus
+  approvalStatus           BookingApprovalStatus
+  costStatus               CostStatus
+  riskLevel                RiskLevel
+  chatApp                  ChatApp?
+  chatGroupRef             String?
+  evidenceStatus           EvidenceStatus             @default(NOT_STARTED)
+  cloudUploadStatus        FilePipelineStatus         @default(NOT_STARTED)
+  verifycargoStatus        FilePipelineStatus         @default(NOT_STARTED)
+  finalizationStatus       FinalizationStatus         @default(NOT_STARTED)
+  nextAction               String?
+  lastCheckInAt            DateTime?
+  isBlocked                Boolean                    @default(false)
+  blockedReason            String?
+  doneAt                   DateTime?
+  totalCostUsd             Decimal?                   @db.Decimal(18, 2)
+  totalCostRmb             Decimal?                   @db.Decimal(18, 2)
+  totalCostClaimUsd        Decimal?                   @db.Decimal(18, 2)
+  invoiceNumber            String?
+  sealNumber               String?
+  otDuration               String?
+  reportCaptured           Boolean                    @default(false)
+  remarks                  String?
+  customFieldsJson         Json?
+  createdFromImportBatchId String?
+  organization             Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client                   Client                     @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  partner                  ClientPartner?             @relation(fields: [partnerId], references: [id])
+  location                 ClientLocation?            @relation(fields: [locationId], references: [id])
+  coordinator              User?                      @relation("BookingCoordinator", fields: [coordinatorUserId], references: [id])
+  leadInspector            Inspector?                 @relation("BookingLeadInspector", fields: [leadInspectorId], references: [id])
+  raPtOwner                User?                      @relation("BookingRaPtOwner", fields: [raPtOwnerUserId], references: [id])
+  currentOwner             User?                      @relation("BookingCurrentOwner", fields: [currentOwnerUserId], references: [id])
+  createdFromImportBatch   ImportBatch?               @relation(fields: [createdFromImportBatchId], references: [id])
+  containers               BookingJobContainer[]
+  sourceLinks              BookingJobSourceLink[]
+  matches                  BookingJobMatch[]
+  importRows               ImportBatchRow[]
+  assignments              InspectionAssignment[]
+  caseParticipants         CaseParticipant[]
+  caseWorkItems            CaseWorkItem[]
+  paymentItems             PaymentItem[]
+  costRecords              CostRecord[]
+  costSummary              BookingCostSummary?
+  paymentRequests          PaymentRequest[]
+  alerts                   Alert[]
+  documents                BookingDocument[]
+  reportAssets             BookingReportAsset[]
+  boardRecordCustomValues  BoardRecordCustomValue[]
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+
+  @@index([organizationId, bookingNumber])
+  @@index([organizationId, clientId])
+  @@index([organizationId, partnerId])
+  @@index([organizationId, locationId])
+  @@index([organizationId, coordinatorUserId])
+  @@index([organizationId, leadInspectorId])
+  @@index([organizationId, raPtOwnerUserId])
+  @@index([organizationId, currentOwnerUserId])
+  @@index([organizationId, bookingStatus])
+  @@index([organizationId, caseStage])
+  @@index([organizationId, caseSubstatus])
+  @@index([organizationId, matchingStatus])
+  @@index([organizationId, assignmentStatus])
+  @@index([organizationId, approvalStatus])
+  @@index([organizationId, inspectionDateLast])
+  @@index([organizationId, country, city])
+  @@index([organizationId, chatApp])
+  @@index([organizationId, evidenceStatus])
+  @@index([organizationId, verifycargoStatus])
+  @@index([organizationId, finalizationStatus])
+  @@index([organizationId, isBlocked])
+  @@index([organizationId, riskLevel])
+}
+
+model CustomerFieldDefinition {
+  id                      String       @id @default(uuid())
+  organizationId          String
+  customerId              String
+  fieldKey                String
+  label                   String
+  dataType                String
+  isRequired              Boolean      @default(false)
+  isActive                Boolean      @default(true)
+  orderIndex              Int          @default(0)
+  placeholder             String?
+  helpText                String?
+  aliasesJson             Json?
+  optionsJson             Json?
+  settingsJson            Json?
+  organization            Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer                Client       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+
+  @@unique([customerId, fieldKey])
+  @@index([organizationId, customerId, isActive])
+  @@index([organizationId, customerId, orderIndex])
+}
+
+model BookingDocument {
+  id            String     @id @default(uuid())
+  bookingJobId  String
+  category      String?
+  label         String
+  status        String?
+  notes         String?
+  fileUrl       String?
+  isCertificate Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  bookingJob    BookingJob @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+
+  @@index([bookingJobId])
+  @@index([category])
+}
+
+model BookingReportAsset {
+  id           String     @id @default(uuid())
+  bookingJobId String
+  label        String
+  fileUrl      String?
+  notes        String?
+  lotRef       String?
+  containerRef String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  bookingJob   BookingJob @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+
+  @@index([bookingJobId])
+}
+
+model BookingJobContainer {
+  id                 String                @id @default(uuid())
+  organizationId     String
+  bookingJobId       String
+  containerNumber    String
+  itemsCount         Int?
+  inspectionDate     DateTime?
+  country            String?
+  city               String?
+  containerStatus    ContainerStatus
+  source1Status      SourcePresenceStatus?
+  source2MatchStatus MatchingStatus
+  remarks            String?
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob         BookingJob            @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  matches            BookingJobMatch[]
+  assignmentLinks    AssignmentContainer[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@unique([organizationId, bookingJobId, containerNumber])
+  @@index([organizationId, containerNumber])
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, source2MatchStatus])
+  @@index([organizationId, inspectionDate])
+}
+
+model BookingJobSourceLink {
+  id                    String           @id @default(uuid())
+  organizationId        String
+  bookingJobId          String
+  sourceType            ImportSourceType
+  sourceRecordKey       String
+  importBatchId         String?
+  rawPayloadJson        Json
+  normalizedPayloadJson Json?
+  linkedAt              DateTime         @default(now())
+  organization          Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob            BookingJob       @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  importBatch           ImportBatch?     @relation(fields: [importBatchId], references: [id])
+  createdAt             DateTime         @default(now())
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, sourceType, sourceRecordKey])
+}
+
+model BookingJobMatch {
+  id                    String               @id @default(uuid())
+  organizationId        String
+  bookingJobId          String
+  bookingJobContainerId String?
+  matchType             MatchType
+  sourceA               ImportSourceType
+  sourceB               ImportSourceType
+  matchStatus           MatchingStatus
+  mismatchReason        String?
+  matchedFieldsJson     Json?
+  mismatchedFieldsJson  Json?
+  reviewedByUserId      String?
+  reviewedAt            DateTime?
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob            BookingJob           @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  container             BookingJobContainer? @relation(fields: [bookingJobContainerId], references: [id], onDelete: Cascade)
+  reviewedByUser        User?                @relation(fields: [reviewedByUserId], references: [id])
+  createdAt             DateTime             @default(now())
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, bookingJobContainerId])
+  @@index([organizationId, matchStatus])
+  @@index([organizationId, matchType])
+}
+
+model InspectionAssignment {
+  id               String                @id @default(uuid())
+  organizationId   String
+  bookingJobId     String
+  inspectorId      String
+  assignedByUserId String?
+  roleType         AssignmentRoleType
+  assignmentStatus AssignmentStatus
+  assignedDate     DateTime?
+  confirmedAt      DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  noOfDays         Decimal?              @db.Decimal(10, 2)
+  manDays          Decimal?              @db.Decimal(10, 2)
+  otHours          Decimal?              @db.Decimal(10, 2)
+  remarks          String?
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob       BookingJob            @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  inspector        Inspector             @relation(fields: [inspectorId], references: [id], onDelete: Restrict)
+  assignedByUser   User?                 @relation("AssignmentAssignedBy", fields: [assignedByUserId], references: [id])
+  containerLinks   AssignmentContainer[]
+  workLogs         AssignmentWorkLog[]
+  workItems        CaseWorkItem[]
+  paymentItems     PaymentItem[]
+  costRecords      CostRecord[]
+  paymentRequests  PaymentRequest[]
+  alerts           Alert[]
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, inspectorId])
+  @@index([organizationId, assignmentStatus])
+  @@index([organizationId, assignedDate])
+  @@index([organizationId, completedAt])
+}
+
+model AssignmentContainer {
+  id                    String               @id @default(uuid())
+  organizationId        String
+  assignmentId          String
+  bookingJobContainerId String
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignment            InspectionAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  bookingJobContainer   BookingJobContainer  @relation(fields: [bookingJobContainerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime             @default(now())
+
+  @@unique([assignmentId, bookingJobContainerId])
+  @@index([organizationId, assignmentId])
+  @@index([organizationId, bookingJobContainerId])
+}
+
+model AssignmentWorkLog {
+  id              String               @id @default(uuid())
+  organizationId  String
+  assignmentId    String
+  workDate        DateTime
+  noOfDays        Decimal?             @db.Decimal(10, 2)
+  manDays         Decimal?             @db.Decimal(10, 2)
+  otHours         Decimal?             @db.Decimal(10, 2)
+  city            String?
+  remarks         String?
+  createdByUserId String?
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignment      InspectionAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  createdByUser   User?                @relation("AssignmentWorkLogCreatedBy", fields: [createdByUserId], references: [id])
+  createdAt       DateTime             @default(now())
+
+  @@index([organizationId, assignmentId, workDate])
+  @@index([organizationId, workDate])
+}
+
+model CostRecord {
+  id                String                @id @default(uuid())
+  organizationId    String
+  bookingJobId      String
+  assignmentId      String?
+  paymentRequestId  String?
+  costType          CostType
+  currency          String
+  amount            Decimal               @db.Decimal(18, 2)
+  exchangeRate      Decimal?              @db.Decimal(18, 6)
+  amountUsd         Decimal?              @db.Decimal(18, 2)
+  amountRmb         Decimal?              @db.Decimal(18, 2)
+  calculationMethod CostCalculationMethod
+  sourceType        CostSourceType
+  remarks           String?
+  createdByUserId   String?
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob        BookingJob            @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  assignment        InspectionAssignment? @relation(fields: [assignmentId], references: [id])
+  paymentRequest    PaymentRequest?       @relation(fields: [paymentRequestId], references: [id])
+  createdByUser     User?                 @relation("CostRecordCreatedBy", fields: [createdByUserId], references: [id])
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, assignmentId])
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, costType])
+  @@index([organizationId, sourceType])
+  @@index([organizationId, createdAt])
+}
+
+model BookingCostSummary {
+  bookingJobId     String       @id
+  organizationId   String
+  baseCostUsd      Decimal      @default(0) @db.Decimal(18, 2)
+  feeCostUsd       Decimal      @default(0) @db.Decimal(18, 2)
+  transportCostUsd Decimal      @default(0) @db.Decimal(18, 2)
+  otherCostUsd     Decimal      @default(0) @db.Decimal(18, 2)
+  otCostUsd        Decimal      @default(0) @db.Decimal(18, 2)
+  totalCostUsd     Decimal      @default(0) @db.Decimal(18, 2)
+  totalCostRmb     Decimal      @default(0) @db.Decimal(18, 2)
+  totalClaimUsd    Decimal      @default(0) @db.Decimal(18, 2)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob       BookingJob   @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  updatedAt        DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+model PaymentRequest {
+  id                     String                    @id @default(uuid())
+  organizationId         String
+  bookingJobId           String
+  inspectorId            String?
+  payeeUserId            String?
+  payeeType              PaymentPayeeType         @default(INSPECTOR)
+  assignmentId           String?
+  requestNo              String
+  submittedByUserId      String?
+  sourceChannel          ExternalSubmissionChannel
+  paymentMethod          PaymentMethod
+  currencyClaim          String
+  requestStatus          PaymentRequestStatus
+  totalRequestedAmount   Decimal                   @db.Decimal(18, 2)
+  totalApprovedAmount    Decimal?                  @db.Decimal(18, 2)
+  invoiceDate            DateTime?
+  invoiceNumber          String?
+  paypalFeePercent       Decimal?                  @db.Decimal(8, 4)
+  bankTransferFeePercent Decimal?                  @db.Decimal(8, 4)
+  remarks                String?
+  submittedAt            DateTime?
+  reviewedAt             DateTime?
+  approvedAt             DateTime?
+  paidAt                 DateTime?
+  organization           Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob             BookingJob                @relation(fields: [bookingJobId], references: [id], onDelete: Restrict)
+  inspector              Inspector?                @relation(fields: [inspectorId], references: [id], onDelete: Restrict)
+  payeeUser              User?                     @relation("PaymentRequestPayeeUser", fields: [payeeUserId], references: [id])
+  assignment             InspectionAssignment?     @relation(fields: [assignmentId], references: [id])
+  submittedByUser        User?                     @relation("PaymentSubmittedBy", fields: [submittedByUserId], references: [id])
+  lines                  PaymentRequestLine[]
+  invoices               PaymentInvoice[]
+  attachments            PaymentAttachment[]
+  approvalSteps          PaymentApprovalStep[]
+  disbursements          PaymentDisbursement[]
+  paymentItems           PaymentItem[]
+  costRecords            CostRecord[]
+  alerts                 Alert[]
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  @@unique([organizationId, requestNo])
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, inspectorId])
+  @@index([organizationId, assignmentId])
+  @@index([organizationId, requestStatus])
+  @@index([organizationId, invoiceNumber])
+  @@index([organizationId, submittedAt])
+  @@index([organizationId, approvedAt])
+  @@index([organizationId, paidAt])
+}
+
+model PaymentItem {
+  id                String             @id @default(uuid())
+  organizationId    String
+  paymentRequestId  String?
+  bookingJobId      String
+  caseParticipantId String?
+  caseWorkItemId    String?
+  assignmentId      String?
+  payeeUserId       String?
+  payeeInspectorId  String?
+  role              CaseParticipantRole
+  feeType           PaymentFeeType
+  description       String
+  quantity          Decimal?           @db.Decimal(18, 2)
+  unit              String?
+  unitRate          Decimal?           @db.Decimal(18, 2)
+  currency          String
+  amount            Decimal            @db.Decimal(18, 2)
+  status            PaymentItemStatus  @default(DRAFT)
+  metadataJson      Json?
+  notes             String?
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest    PaymentRequest?    @relation(fields: [paymentRequestId], references: [id])
+  bookingJob        BookingJob         @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  caseParticipant   CaseParticipant?   @relation(fields: [caseParticipantId], references: [id])
+  caseWorkItem      CaseWorkItem?      @relation(fields: [caseWorkItemId], references: [id])
+  assignment        InspectionAssignment? @relation(fields: [assignmentId], references: [id])
+  payeeUser         User?              @relation("PaymentItemPayeeUser", fields: [payeeUserId], references: [id])
+  payeeInspector    Inspector?         @relation("PaymentItemPayeeInspector", fields: [payeeInspectorId], references: [id])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, caseParticipantId])
+  @@index([organizationId, caseWorkItemId])
+  @@index([organizationId, role])
+  @@index([organizationId, feeType])
+  @@index([organizationId, status])
+}
+
+model PaymentRequestLine {
+  id               String          @id @default(uuid())
+  organizationId   String
+  paymentRequestId String
+  lineType         PaymentLineType
+  description      String
+  workDate         DateTime?
+  quantity         Decimal?        @db.Decimal(18, 2)
+  unit             String?
+  unitPrice        Decimal?        @db.Decimal(18, 2)
+  currency         String
+  amount           Decimal         @db.Decimal(18, 2)
+  exchangeRate     Decimal?        @db.Decimal(18, 6)
+  amountUsd        Decimal?        @db.Decimal(18, 2)
+  amountRmb        Decimal?        @db.Decimal(18, 2)
+  remarks          String?
+  sortOrder        Int?
+  organization     Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest   PaymentRequest  @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, lineType])
+  @@index([organizationId, workDate])
+}
+
+model PaymentInvoice {
+  id                 String         @id @default(uuid())
+  organizationId     String
+  paymentRequestId   String
+  invoiceNumber      String?
+  invoiceDate        DateTime?
+  invoiceName        String?
+  invoiceAddress     String?
+  invoiceIdNumber    String?
+  billToName         String?
+  billToAddress      String?
+  currency           String?
+  subtotalAmount     Decimal?       @db.Decimal(18, 2)
+  totalAmount        Decimal?       @db.Decimal(18, 2)
+  invoicePayloadJson Json?
+  organization       Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest     PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, invoiceNumber])
+}
+
+model PaymentAttachment {
+  id                           String                @id @default(uuid())
+  organizationId               String
+  paymentRequestId             String
+  attachmentType               PaymentAttachmentType
+  fileName                     String
+  fileUrl                      String
+  mimeType                     String?
+  fileSize                     BigInt?
+  uploadedByUserId             String?
+  uploadedAt                   DateTime              @default(now())
+  organization                 Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest               PaymentRequest        @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  uploadedByUser               User?                 @relation("AttachmentUploadedBy", fields: [uploadedByUserId], references: [id])
+  paymentProofForDisbursements PaymentDisbursement[]
+  createdAt                    DateTime              @default(now())
+
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, attachmentType])
+}
+
+model PaymentApprovalStep {
+  id               String                @id @default(uuid())
+  organizationId   String
+  paymentRequestId String
+  stepType         ApprovalStepType
+  action           ApprovalActionType
+  actorUserId      String?
+  comment          String?
+  fromStatus       PaymentRequestStatus?
+  toStatus         PaymentRequestStatus?
+  actedAt          DateTime              @default(now())
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest   PaymentRequest        @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  actorUser        User?                 @relation(fields: [actorUserId], references: [id])
+  createdAt        DateTime              @default(now())
+
+  @@index([organizationId, paymentRequestId, actedAt])
+  @@index([organizationId, actorUserId])
+  @@index([organizationId, stepType])
+  @@index([organizationId, action])
+}
+
+model PaymentDisbursement {
+  id                       String             @id @default(uuid())
+  organizationId           String
+  paymentRequestId         String
+  paymentMethod            PaymentMethod
+  paidAmount               Decimal            @db.Decimal(18, 2)
+  currency                 String
+  paidAt                   DateTime
+  transactionReference     String?
+  paidByUserId             String?
+  paymentProofAttachmentId String?
+  notes                    String?
+  organization             Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentRequest           PaymentRequest     @relation(fields: [paymentRequestId], references: [id], onDelete: Restrict)
+  paidByUser               User?              @relation("DisbursementPaidBy", fields: [paidByUserId], references: [id])
+  paymentProofAttachment   PaymentAttachment? @relation(fields: [paymentProofAttachmentId], references: [id])
+  createdAt                DateTime           @default(now())
+
+  @@index([organizationId, paymentRequestId])
+  @@index([organizationId, paidAt])
+  @@index([organizationId, transactionReference])
+}
+
+model CaseParticipant {
+  id              String                @id @default(uuid())
+  organizationId  String
+  bookingJobId    String
+  userId          String?
+  inspectorId     String?
+  participantType ParticipantType
+  role            CaseParticipantRole
+  status          CaseParticipantStatus @default(ASSIGNED)
+  isPrimary       Boolean               @default(false)
+  assignedAt      DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  notes           String?
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob      BookingJob            @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  user            User?                 @relation(fields: [userId], references: [id])
+  inspector       Inspector?            @relation(fields: [inspectorId], references: [id])
+  workItems       CaseWorkItem[]
+  paymentItems    PaymentItem[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, userId])
+  @@index([organizationId, inspectorId])
+  @@index([organizationId, role])
+  @@index([organizationId, status])
+}
+
+model CaseWorkItem {
+  id                String         @id @default(uuid())
+  organizationId    String
+  bookingJobId      String
+  caseParticipantId String?
+  assignmentId      String?
+  taskType          CaseTaskType
+  taskLabel         String
+  status            WorkItemStatus @default(PENDING)
+  quantity          Decimal?       @db.Decimal(18, 2)
+  unit              String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  metadataJson      Json?
+  notes             String?
+  organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob        BookingJob     @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  caseParticipant   CaseParticipant? @relation(fields: [caseParticipantId], references: [id])
+  assignment        InspectionAssignment? @relation(fields: [assignmentId], references: [id])
+  paymentItems      PaymentItem[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, caseParticipantId])
+  @@index([organizationId, assignmentId])
+  @@index([organizationId, taskType])
+  @@index([organizationId, status])
+}
+
+model Alert {
+  id               String                @id @default(uuid())
+  organizationId   String
+  bookingJobId     String?
+  paymentRequestId String?
+  assignmentId     String?
+  alertType        AlertType
+  severity         AlertSeverity
+  title            String
+  description      String?
+  status           AlertStatus
+  detectedBy       AlertDetectedBy
+  ownerUserId      String?
+  dueAt            DateTime?
+  contextJson      Json?
+  detectedAt       DateTime              @default(now())
+  resolvedByUserId String?
+  resolvedAt       DateTime?
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob       BookingJob?           @relation(fields: [bookingJobId], references: [id])
+  paymentRequest   PaymentRequest?       @relation(fields: [paymentRequestId], references: [id])
+  assignment       InspectionAssignment? @relation(fields: [assignmentId], references: [id])
+  ownerUser        User?                 @relation("AlertOwner", fields: [ownerUserId], references: [id])
+  resolvedByUser   User?                 @relation("AlertResolvedBy", fields: [resolvedByUserId], references: [id])
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([organizationId, alertType])
+  @@index([organizationId, severity])
+  @@index([organizationId, status])
+  @@index([organizationId, ownerUserId])
+  @@index([organizationId, dueAt])
+  @@index([organizationId, detectedAt])
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, paymentRequestId])
+}
+
+model UserPermissionGrant {
+  id               String             @id @default(uuid())
+  organizationId   String
+  userId           String
+  permission       AppPermission
+  granted          Boolean            @default(true)
+  scope            PermissionScope    @default(GLOBAL)
+  note             String?
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([organizationId, userId])
+  @@index([organizationId, permission])
+  @@unique([organizationId, userId, permission, scope])
+}
+
+model ActivityLog {
+  id             String             @id @default(uuid())
+  organizationId String
+  entityType     ActivityEntityType
+  entityId       String
+  action         String
+  actorUserId    String?
+  oldDataJson    Json?
+  newDataJson    Json?
+  metadataJson   Json?
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUser      User?              @relation("ActivityActor", fields: [actorUserId], references: [id])
+  createdAt      DateTime           @default(now())
+
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@index([organizationId, actorUserId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model BoardColumnDefinition {
+  id                       String                @id @default(uuid())
+  organizationId           String
+  boardType                BoardType
+  key                      String
+  label                    String
+  description              String?
+  type                     BoardColumnType
+  layer                    BoardColumnLayer      @default(CUSTOM)
+  scope                    BoardColumnScope      @default(GLOBAL)
+  required                 Boolean               @default(false)
+  readonly                 Boolean               @default(false)
+  defaultVisibility        Boolean               @default(true)
+  sortable                 Boolean               @default(true)
+  filterable               Boolean               @default(true)
+  hiddenByDefault          Boolean               @default(false)
+  appliesToClientIdsJson   Json?
+  appliesToRequestTypesJson Json?
+  optionsJson              Json?
+  validationJson           Json?
+  settingsJson             Json?
+  isArchived               Boolean               @default(false)
+  archivedAt               DateTime?
+  createdByUserId          String?
+  organization             Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdByUser            User?                 @relation("BoardColumnCreatedBy", fields: [createdByUserId], references: [id])
+  recordValues             BoardRecordCustomValue[]
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+
+  @@unique([organizationId, boardType, key])
+  @@index([organizationId, boardType, defaultVisibility])
+  @@index([organizationId, boardType, scope])
+  @@index([organizationId, createdByUserId])
+}
+
+model BoardRecordCustomValue {
+  id                  String                @id @default(uuid())
+  organizationId      String
+  bookingJobId        String
+  columnDefinitionId  String
+  valueJson           Json?
+  createdByUserId     String?
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingJob          BookingJob            @relation(fields: [bookingJobId], references: [id], onDelete: Cascade)
+  columnDefinition    BoardColumnDefinition @relation(fields: [columnDefinitionId], references: [id], onDelete: Cascade)
+  createdByUser       User?                 @relation("BoardRecordCustomValueCreatedBy", fields: [createdByUserId], references: [id])
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@unique([organizationId, bookingJobId, columnDefinitionId])
+  @@index([organizationId, bookingJobId])
+  @@index([organizationId, columnDefinitionId])
+  @@index([organizationId, createdByUserId])
+}
+
+model BoardView {
+  id             String              @id @default(uuid())
+  organizationId String
+  boardType      BoardType
+  name           String
+  visibility     BoardViewVisibility @default(PERSONAL)
+  ownerUserId    String?
+  isDefault      Boolean             @default(false)
+  stateJson      Json
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerUser      User?               @relation("BoardViewOwner", fields: [ownerUserId], references: [id])
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([organizationId, boardType, visibility])
+  @@index([organizationId, boardType, ownerUserId])
+  @@index([organizationId, boardType, isDefault])
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  COORDINATOR
+  FINANCE
+  INSPECTOR_PORTAL_USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum PermissionRole {
+  SUPER_ADMIN
+  OPS_ADMIN
+  OPS_EDITOR
+  OPS_VIEWER
+  FINANCE_ADMIN
+  FINANCE_REVIEWER
+  INSPECTOR_PORTAL
+}
+
+enum AppPermission {
+  BOARD_VIEW
+  BOARD_MANAGE
+  BOOKING_VIEW
+  BOOKING_EDIT
+  BOOKING_WORKFLOW_TRANSITION
+  PAYMENT_REVIEW_COORDINATOR
+  PAYMENT_REVIEW_FINANCE
+  MASTER_DATA_MANAGE
+  WORKSPACE_MANAGE
+}
+
+enum PermissionScope {
+  GLOBAL
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ClientPreApprovedMode {
+  YES
+  NO
+  SOME
+  UNKNOWN
+}
+
+enum ClientPolicyScope {
+  CLIENT
+  CLIENT_ACCOUNT
+  CLIENT_PARTNER
+}
+
+enum ClientUserRole {
+  ACCOUNT_MANAGER
+  COORDINATOR
+  ASSISTANT_MANAGER
+  FINANCE
+  REVIEWER
+  ADMIN
+}
+
+enum ClientPartnerType {
+  SUPPLIER
+  FREIGHT_FORWARDER
+}
+
+enum ClientLocationType {
+  FACTORY
+  FACTORY_WAREHOUSE
+  CFS
+}
+
+enum ClientEntityStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model ClientPartner {
+  id                    String                 @id @default(uuid())
+  organizationId        String
+  clientId              String
+  partnerType           ClientPartnerType
+  companyName           String
+  normalizedCompanyName String?
+  contactPerson         String?
+  phone                 String?
+  email                 String?
+  address               String?
+  country               String?
+  city                  String?
+  notes                 String?
+  status                ClientEntityStatus     @default(ACTIVE)
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client                Client                 @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  policies              ClientPolicy[]
+  locations             ClientLocation[]
+  bookingJobs           BookingJob[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  @@index([organizationId, clientId])
+  @@index([organizationId, normalizedCompanyName])
+  @@index([organizationId, partnerType])
+  @@index([organizationId, status])
+  @@index([organizationId, companyName])
+}
+
+model ClientLocation {
+  id             String             @id @default(uuid())
+  organizationId String
+  clientId       String
+  partnerId      String?
+  locationType   ClientLocationType
+  locationName   String
+  personInCharge String?
+  phone          String?
+  email          String?
+  address        String?
+  country        String?
+  city           String?
+  notes          String?
+  status         ClientEntityStatus @default(ACTIVE)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client         Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  partner        ClientPartner?     @relation(fields: [partnerId], references: [id])
+  bookingJobs    BookingJob[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([organizationId, clientId])
+  @@index([organizationId, partnerId])
+  @@index([organizationId, locationType])
+  @@index([organizationId, status])
+  @@index([organizationId, locationName])
+}
+
+model ClientAccount {
+  id                   String             @id @default(uuid())
+  organizationId       String
+  clientId             String
+  name                 String
+  normalizedName       String
+  status               ClientStatus       @default(ACTIVE)
+  accountManagerUserId String?
+  notes                String?
+  rawSource            String?
+  sourceRowRef         String?
+  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client               Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  accountManagerUser   User?              @relation("ClientAccountManager", fields: [accountManagerUserId], references: [id])
+  policies             ClientPolicy[]
+  userAssignments      ClientUserAssignment[]
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@unique([organizationId, clientId, normalizedName])
+  @@index([organizationId, clientId])
+  @@index([organizationId, accountManagerUserId])
+  @@index([organizationId, status])
+}
+
+model ClientPolicy {
+  id              String                 @id @default(uuid())
+  organizationId  String
+  clientId        String
+  clientAccountId String?
+  clientPartnerId String?
+  scope           ClientPolicyScope      @default(CLIENT)
+  policyType      String
+  preApprovedMode ClientPreApprovedMode?
+  instructions    String?
+  notes           String?
+  isActive        Boolean                @default(true)
+  organization    Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client          Client                 @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientAccount   ClientAccount?         @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  clientPartner   ClientPartner?         @relation(fields: [clientPartnerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([organizationId, clientId])
+  @@index([organizationId, clientAccountId])
+  @@index([organizationId, clientPartnerId])
+  @@index([organizationId, scope, policyType])
+}
+
+model StaffProfile {
+  id                   String       @id @default(uuid())
+  organizationId       String
+  userId               String       @unique
+  country              String?
+  jobTitle             String?
+  mainTasks            String?
+  hasLaborContract     Boolean?
+  paymentMethodDefault String?
+  salaryLocal          Decimal?     @db.Decimal(18, 2)
+  salaryUsd            Decimal?     @db.Decimal(18, 2)
+  overtimeRule         String?
+  notes                String?
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, country])
+  @@index([organizationId, jobTitle])
+}
+
+model ClientUserAssignment {
+  id              String         @id @default(uuid())
+  organizationId  String
+  clientId        String
+  clientAccountId String?
+  userId          String
+  role            ClientUserRole
+  isPrimary       Boolean        @default(false)
+  notes           String?
+  source          String?
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client          Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientAccount   ClientAccount? @relation(fields: [clientAccountId], references: [id], onDelete: Cascade)
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([organizationId, clientId, clientAccountId, userId, role])
+  @@index([organizationId, userId])
+  @@index([organizationId, clientId])
+  @@index([organizationId, clientAccountId])
+  @@index([organizationId, role])
+}
+
+enum InspectorStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PolicyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InspectorType {
+  INSPECTOR
+  AGENT
+  FREELANCER
+  PARTNER
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BUSY
+  UNAVAILABLE
+}
+
+enum RateType {
+  PER_BOOKING
+  PER_DAY
+  PER_MAN_DAY
+  PER_CONTAINER
+  CUSTOM
+}
+
+enum PaymentPayeeType {
+  INSPECTOR
+  USER
+}
+
+enum PaymentMethod {
+  PAYPAL
+  BANK_TRANSFER
+  CASH
+  OTHER
+}
+
+enum PolicyAppliesTo {
+  PAYMENT_REQUEST
+  COST_RECORD
+  BOOKING_JOB
+}
+
+enum ImportSourceType {
+  SOURCE_1
+  SOURCE_2
+  SOURCE_3
+  MANUAL
+  MANUAL_BULK
+}
+
+enum ImportBatchStatus {
+  UPLOADED
+  VALIDATING
+  READY_TO_COMMIT
+  IMPORTED
+  FAILED
+  ABORTED
+}
+
+enum ImportRowValidationStatus {
+  PENDING
+  VALID
+  INVALID
+  MATCHED
+  DUPLICATE
+}
+
+enum CaseStage {
+  INTAKE
+  WAITING_INFO
+  INSPECTION_ACTIVE
+  EVIDENCE_PROCESSING
+  FINAL_REVIEW
+  COMPLETED
+}
+
+enum CaseSubstatus {
+  NEW_REQUEST
+  BOOKING_CREATED
+  PENDING_SUPPLIER_INFO
+  INSPECTION_SCHEDULED
+  PHOTOS_INCOMING
+  CLOUD_UPLOADED
+  VERIFYCARGO_UPLOADED
+  FINAL_FORM_PENDING
+  DONE
+}
+
+enum ChatApp {
+  ZALO
+  WECHAT
+  WHATSAPP
+  OTHER
+}
+
+enum EvidenceStatus {
+  NOT_STARTED
+  INCOMING
+  REVIEWING
+  READY
+}
+
+enum FilePipelineStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum FinalizationStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  READY
+  COMPLETED
+}
+
+enum BookingStatus {
+  NEW
+  IMPORTED
+  MATCHING_PENDING
+  READY_FOR_ASSIGNMENT
+  IN_INSPECTION
+  COST_PENDING
+  PENDING_APPROVAL
+  APPROVED
+  PAID
+  CLOSED
+}
+
+enum MatchingStatus {
+  NOT_CHECKED
+  MATCHED
+  PARTIAL_MATCH
+  MISMATCH
+}
+
+enum BookingAssignmentStatus {
+  NOT_ASSIGNED
+  PARTIAL_ASSIGNED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum BookingApprovalStatus {
+  NOT_SUBMITTED
+  PENDING_COORDINATOR_REVIEW
+  PENDING_FINANCE_REVIEW
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum CostStatus {
+  NOT_STARTED
+  PARTIAL
+  READY
+  REVIEWING
+  FINALIZED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ContainerStatus {
+  NEW
+  MATCHED
+  PARTIAL_MATCH
+  MISMATCH
+  INSPECTING
+  COMPLETED
+  CLOSED
+}
+
+enum SourcePresenceStatus {
+  PRESENT
+  MISSING
+  UNKNOWN
+}
+
+enum MatchType {
+  BOOKING_CONTAINER_COUNT
+  BOOKING_DATE
+  INVOICE_DATE
+  CONTAINER_LIST
+  MANUAL_REVIEW
+}
+
+enum AssignmentRoleType {
+  LEAD_INSPECTOR
+  SUPPORT_INSPECTOR
+  AGENT
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum CostType {
+  INSPECTION_FEE
+  TRANSPORT_FEE
+  PAYPAL_FEE
+  BANK_TRANSFER_FEE
+  OTHER_FEE
+  OT_FEE
+  HOTEL_FEE
+  MEAL_ALLOWANCE
+  EQUIPMENT_FEE
+}
+
+enum CostCalculationMethod {
+  MANUAL
+  FIXED_RULE
+  RATE_BASED
+  IMPORTED
+  DERIVED_FROM_PAYMENT_REQUEST
+}
+
+enum CostSourceType {
+  IMPORTED
+  MANUAL
+  SYSTEM_CALCULATED
+  PAYMENT_REQUEST
+}
+
+enum ExternalSubmissionChannel {
+  MONDAY_FORM
+  INTERNAL_FORM
+  MANUAL_ADMIN_ENTRY
+  IMPORT
+}
+
+enum PaymentRequestStatus {
+  DRAFT
+  SUBMITTED
+  PENDING_COORDINATOR_REVIEW
+  PENDING_FINANCE_REVIEW
+  APPROVED
+  REJECTED
+  PAID
+  CANCELLED
+}
+
+enum PaymentLineType {
+  INSPECTION_FEE
+  TRANSPORTATION
+  PAYPAL_FEE
+  BANK_TRANSFER_FEE
+  OTHER_FEE
+  OT_SURCHARGE
+  HOTEL
+  MEAL
+  EQUIPMENT
+}
+
+enum PaymentAttachmentType {
+  INVOICE_FILE
+  RECEIPT
+  SUPPORTING_DOC
+  SCREENSHOT
+  PAYMENT_PROOF
+}
+
+enum ApprovalStepType {
+  SUBMISSION
+  COORDINATOR_REVIEW
+  FINANCE_REVIEW
+  MANAGER_REVIEW
+  PAYMENT_CONFIRMATION
+}
+
+enum ApprovalActionType {
+  SUBMIT
+  APPROVE
+  REJECT
+  REQUEST_CHANGES
+  MARK_PAID
+  CANCEL
+}
+
+enum ParticipantType {
+  USER
+  INSPECTOR
+}
+
+enum CaseTaskType {
+  RECEIVE_REQUEST
+  CREATE_BOOKING
+  COLLECT_SUPPLIER_INFO
+  ASSIGN_INSPECTOR
+  ONSITE_INSPECTION
+  PHOTO_REVIEW
+  CLOUD_UPLOAD
+  VERIFYCARGO_UPLOAD
+  FINAL_FORM_COMPLETION
+}
+
+enum WorkItemStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentFeeType {
+  INSPECTION_FEE
+  COORDINATION_FEE
+  PHOTO_REVIEW_FEE
+  UPLOAD_FEE
+  TRANSPORT_FEE
+  OT_FEE
+  OTHER
+}
+
+enum PaymentItemStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+enum CaseParticipantRole {
+  COORDINATOR
+  LEAD_INSPECTOR
+  SUPPORT_INSPECTOR
+  RA
+  PT
+  REVIEWER
+  FINANCE
+}
+
+enum CaseParticipantStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AlertType {
+  HIGH_COST
+  ABNORMAL_OT
+  MISSING_ASSIGNMENT
+  DATA_MISMATCH
+  DUPLICATE_BOOKING
+  INVOICE_MISMATCH
+  PAYMENT_DELAY
+  HIGH_FEE
+  MISSING_SUPPLIER_INFO
+  INSPECTOR_NOT_ASSIGNED
+  NO_PHOTOS_RECEIVED
+  CLOUD_UPLOAD_PENDING
+  VERIFYCARGO_PENDING
+  FINAL_FORM_INCOMPLETE
+  CASE_OVERDUE
+  PAYMENT_MISMATCH
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+enum AlertDetectedBy {
+  SYSTEM
+  USER
+}
+
+enum ActivityEntityType {
+  BOOKING_JOB
+  CONTAINER
+  ASSIGNMENT
+  COST_RECORD
+  PAYMENT_REQUEST
+  PAYMENT_INVOICE
+  ALERT
+  IMPORT_BATCH
+  SYSTEM_SETTING
+  USER
+}
+
+enum BoardType {
+  OPERATIONS
+}
+
+enum BoardColumnLayer {
+  CORE
+  CUSTOM
+  DERIVED
+}
+
+enum BoardColumnScope {
+  GLOBAL
+  CLIENT
+  REQUEST_TYPE
+  CLIENT_AND_REQUEST_TYPE
+}
+
+enum BoardColumnType {
+  TEXT
+  LONG_TEXT
+  SINGLE_SELECT
+  DATE
+  FILES
+  PERSON
+}
+
+enum BoardViewVisibility {
+  PERSONAL
+  SHARED
+  SYSTEM
+}

@@ -1,0 +1,81 @@
+QUOTATION
+
+Quotation No.: [●]
+Date: [●]
+To: [Customer Name]
+Project: Cargo Operations Inspection Management Software + Payment Module + Inspector Image Management Module
+
+Dear Valued Customer,
+
+Thank you for your interest in our software solution. We are pleased to submit our quotation for the development and deployment of the Cargo Operations Inspection Management Software, including the Payment Module and Inspector Image Management Module, as follows:
+
+1. QUOTATION DETAILS
+
+1. Cargo Operations Inspection Management Software – Demo Phase
+Amount: 10,000,000 VND
+Description: Development and delivery of the functional demo version for workflow review and validation.
+Estimated timeline: 2 weeks.
+
+2. Cargo Operations Inspection Management Software – Operational Release
+Amount: 40,000,000 VND
+Description: Completion of the main operational software, including inspection case management, operation board, master data management, bulk import, customer-specific fields, and issue tracking.
+This phase excludes the payment module and image management module.
+Estimated timeline: 1 month.
+
+3. Payment Module
+Amount: 15,000,000 VND
+Description: Development and completion of the payment module, including payment request management, payment status tracking, approval flow support, and linkage with operational cases.
+Estimated timeline: 2 weeks.
+
+4. Inspector Image Management Module
+Amount: 20,000,000 VND
+Description: Development and completion of the image management module for product photos taken by inspectors, including image upload, organization by case or inspection record, operational review support, and linkage with related inspection cases.
+Estimated timeline: 1 month.
+
+2. TOTAL VALUE
+
+Total Amount: 85,000,000 VND
+VAT: Not included
+
+3. PROJECT SCOPE SUMMARY
+
+Inspection Management Software:
+- Inspection case management
+- Case tracking by processing stages
+- Manual case creation
+- Customer-based operation boards
+- Master data management: clients, contacts, locations, inspectors
+- Bulk data import
+- Customer-specific custom fields
+- Issue and alert tracking
+
+Payment Module:
+- Payment request management
+- Payment status tracking
+- Payment approval workflow support
+- Payment linkage with operational cases
+
+Inspector Image Management Module:
+- Upload and manage product photos taken by inspectors
+- Organize images by case or inspection record
+- Support image review during operational processing
+- Link image records with related inspection cases
+
+4. NOTES
+
+- Phase 1 is intended for workflow validation and demo review before full implementation.
+- Phase 2 covers the completion of the main inspection management software for operational use.
+- Phase 3 covers the payment module based on the agreed scope.
+- Phase 4 covers the inspector image management module based on the agreed scope.
+- Any additional requests outside the above scope may be discussed and quoted separately.
+- The above pricing does not include VAT.
+
+5. VALIDITY
+
+This quotation is valid from the date of submission and may be subject to adjustment depending on scope changes or additional requirements.
+
+We highly appreciate the opportunity to work with your team and look forward to your feedback.
+
+Best regards,
+[Your Name / Company Name]
+[Phone / Email / Contact Information]
